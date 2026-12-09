@@ -817,11 +817,14 @@ bool meets_stats(const ItemInfo& info, const d2d::d2s::Item& item, int str, int 
     return str >= 1 && str >= req_str && dex >= 1 && dex >= req_dex && lvl >= (required_level >= 0 ? required_level : info.req_lvl);
 }
 
-// The class, stat and level requirements alone (FUN_0062eaf0's, any slot).
+// The class, stat and level requirements alone (FUN_0062eaf0's, any slot). The class is the item's own
+// type's (FUN_0062c0b0: ItemTypes +0x21, its Class; none past 6), not its equivalents'.
 bool meets_requirements(const Tables& tables, const d2d::d2s::Item& item, const Wearer& wearer, int required_level) {
     const auto* info = info_of(tables, item);
     if (!info) return false;
-    if (const auto class_code = type_class(tables, info->type); !class_code.empty() && (wearer.cls < 0 || wearer.cls > 6 || class_code != kClassCode[std::size_t(wearer.cls)]))
+    const auto type = tables.types.find(info->type);
+    const auto* class_code = type == tables.types.end() ? std::end(kClassCode) : std::ranges::find(kClassCode, type->second.cls);
+    if (class_code != std::end(kClassCode) && (wearer.cls < 0 || wearer.cls > 6 || *class_code != kClassCode[std::size_t(wearer.cls)]))
         return false;
     return meets_stats(*info, item, wearer.str, wearer.dex, wearer.lvl, required_level, &tables);
 }
